@@ -1,0 +1,33 @@
+name: Restore CSS, JavaScript and SVG assets to repository
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  materialize:
+    if: "!contains(github.event.head_commit.message, '[assets-restored]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Unpack website assets from source bundle
+        run: |
+          set -eu
+          cat bundle.part0 bundle.part1 bundle.part2 bundle.part3 | base64 -d | tar -xJf -
+          test -s shared/portfolio.css
+          test -s shared/site.css
+          test -s shared/portfolio.js
+          test -s shared/site.js
+          test -s assets/architecture.svg
+      - name: Commit actual asset files to main branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shared/ assets/
+          if ! git diff --cached --quiet; then
+            git commit -m "Fix: publish CSS, JavaScript and SVG files [assets-restored]"
+            git push origin HEAD:main
+          fi
